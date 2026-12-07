@@ -1,53 +1,49 @@
-# Overlay для Pydroid 3
+# Gutierrez
 
-Утилита для Pydroid 3: прицел по центру экрана, кнопки запуска приложений Android, счётчик FPS. Настройки — в `config.json`.
+Поисковик для Pydroid 3: мгновенные результаты поиска прямо в приложении + быстрый поиск в Google, YouTube и Wikipedia с открытием в браузере Android.
 
-## Важно знать (ограничения Android)
+## Возможности
 
-- **Прицел рисуется только внутри этого приложения.** Android запрещает скриптам из Pydroid 3 рисовать поверх чужих окон — для этого нужно разрешение `SYSTEM_ALERT_WINDOW`, доступное только обычным установленным приложениям (например, MacroDroid / Tasker). Внутри игры прицел показать нельзя.
-- **Глобальных горячих клавиш на Android нет.** Управление — кнопки на экране; если подключена физическая клавиатура, работают биндинги: `c` — прицел, `f` — FPS, `Esc` — выход, `F11` — фуллскрин.
-- **FPS показывает скорость самого приложения**, а не игр. Измерить FPS чужой игры из Pydroid 3 без root невозможно.
+- **Свой поиск** — результаты через DuckDuckGo Instant Answer API (без ключей и регистрации): выдержка по теме + список связанных ссылок
+- **Быстрые движки** — кнопки Google / YouTube / Wikipedia открывают запрос в браузере одним тапом
+- **Ссылки и URL** — если ввести адрес (`https://...`), Gutierrez сразу откроет его в браузере
+- **Тёмная тема**, все цвета и движки настраиваются в `config.json`
 
 ## Установка
 
 1. Установи [Pydroid 3](https://play.google.com/store/apps/details?id=ru.iiec.pydroid3).
-2. Скопируй на телефон папку с `overlay.py` и `config.json`.
-3. Открой `overlay.py` в Pydroid 3 и запусти.
-4. Для кнопок запуска приложений pyjnius уже встроен в Pydroid 3 — ничего ставить не нужно.
+2. Скачай `gutierrez.py` и `config.json` в одну папку на телефоне.
+3. Открой `gutierrez.py` в Pydroid 3 и запусти.
+
+## Как пользоваться
+
+1. Введи запрос и нажми 🔍 или Enter — результаты появятся в списке.
+2. Двойной тап по результату (или кнопка «Открыть») — открытие ссылки в браузере.
+3. Кнопки Google / YouTube / Wikipedia — поиск запроса в соответствующем сервисе.
 
 ## Настройка config.json
 
 ```json
-"crosshair": {
-    "enabled": true,
-    "style": "cross",
-    "size": 24,
-    "gap": 6,
-    "thickness": 2,
-    "color": "#00FF00",
-    "dot": true,
-    "dot_size": 2
+"search": {
+    "default_engine": "gutierrez",
+    "results_limit": 15,
+    "timeout_sec": 10
 },
-"fps": {
-    "enabled": true,
-    "update_ms": 500,
-    "color": "#FFFFFF",
-    "font_size": 16
-},
-"apps": [
-    {"label": "YouTube", "package": "com.google.android.youtube"}
-]
+"engines": {
+    "gutierrez": "https://api.duckduckgo.com/?q={query}&format=json&no_html=1&skip_disambig=1",
+    "google": "https://www.google.com/search?q={query}"
+}
 ```
 
-Имя пакета любого установленного приложения можно узнать так (в Pydroid 3):
+Движок работает по шаблону URL с `{query}` — можно добавить любой сайт с поиском по GET-параметру, например:
 
-```python
-from jnius import autoclass
-pm = autoclass("android.app.ActivityThread").currentApplication().getApplicationContext().getPackageManager()
-for p in pm.getInstalledPackages(0):
-    print(p.packageName)
+```json
+"github": "https://github.com/search?q={query}"
 ```
 
-## Если нужен настоящий поверх-экранный оверлей на Android
+Кнопка для него появится автоматически.
 
-Это делается только отдельным приложением с разрешением «Поверх других окон». Готовые варианты без программирования: MacroDroid (отображение оверлея), Tasker, или из Google Play — приложения вида «crosshair overlay» (например, Crosshair X и аналоги). Своё приложение придётся собирать в APK (Android Studio, Kotlin, `TYPE_APPLICATION_OVERLAY`).
+## Ограничения
+
+- DuckDuckGo Instant Answer API отдаёт справочные данные (вики-выдержки и связанные темы), а не полную веб-выдачу как у поисковой страницы — для обычного веб-поиска используй кнопку Google.
+- На Android открытие ссылок идёт через системный браузер (pyjnius), на ПК — через `webbrowser`.
