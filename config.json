@@ -1,0 +1,28 @@
+{
+    "crosshair": {
+        "enabled": true,
+        "style": "cross",
+        "size": 24,
+        "gap": 6,
+        "thickness": 2,
+        "color": "#00FF00",
+        "dot": true,
+        "dot_size": 2
+    },
+    "fps": {
+        "enabled": true,
+        "update_ms": 500,
+        "color": "#FFFFFF",
+        "font_size": 16
+    },
+    "apps": [
+        {"label": "YouTube", "package": "com.google.android.youtube"},
+        {"label": "Chrome", "package": "com.android.chrome"},
+        {"label": "Настройки", "package": "com.android.settings"}
+    ],
+    "hotkeys": {
+        "toggle_crosshair": "c",
+        "toggle_fps": "f",
+        "exit": "Escape"
+    }
+}
