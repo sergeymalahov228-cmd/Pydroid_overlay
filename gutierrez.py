@@ -17,11 +17,14 @@ DEFAULT_CONFIG = {
         "wikipedia": "https://ru.wikipedia.org/w/index.php?search={query}",
     },
     "ui": {
-        "bg": "#101014",
-        "panel": "#181820",
-        "accent": "#00E5A0",
-        "text": "#E8E8E8",
-        "muted": "#9AA0A6",
+        "bg": "#0d1117",
+        "panel": "#161b22",
+        "header_bg": "#010409",
+        "border": "#30363d",
+        "accent": "#fb8532",
+        "link": "#f78166",
+        "text": "#e6edf3",
+        "muted": "#8b949e",
         "font_size": 13,
     },
 }
@@ -76,73 +79,130 @@ class GutierrezApp:
         self.queue = queue.Queue()
 
         ui = config["ui"]
+        self.ui = ui
         self.root.title("Gutierrez")
         self.root.attributes("-fullscreen", True)
         self.root.configure(bg=ui["bg"])
 
-        header = tk.Frame(root, bg=ui["panel"])
+        header = tk.Frame(root, bg=ui["header_bg"])
         header.pack(fill=tk.X)
-        tk.Label(
-            header, text="Gutierrez", bg=ui["panel"], fg=ui["accent"],
-            font=("Monospace", 20, "bold"),
-        ).pack(side=tk.LEFT, padx=14, pady=10)
-        tk.Button(
-            header, text="✕", command=root.destroy, bg=ui["panel"], fg=ui["muted"],
-            relief=tk.FLAT, width=3,
-        ).pack(side=tk.RIGHT, padx=8)
 
-        searchbar = tk.Frame(root, bg=ui["bg"])
-        searchbar.pack(fill=tk.X, padx=12, pady=10)
-        self.entry = tk.Entry(
-            searchbar, bg=ui["panel"], fg=ui["text"], insertbackground=ui["text"],
-            relief=tk.FLAT, font=("Monospace", ui["font_size"] + 2),
+        logo = tk.Canvas(header, width=30, height=30, bg=ui["header_bg"], highlightthickness=0)
+        logo.pack(side=tk.LEFT, padx=(16, 8), pady=8)
+        logo.create_rectangle(3, 3, 27, 27, fill=ui["accent"], outline="")
+        logo.create_text(15, 15, text="G", fill="#0d1117", font=("Monospace", 14, "bold"))
+
+        tk.Label(
+            header, text="Gutierrez", bg=ui["header_bg"], fg=ui["text"],
+            font=("Monospace", 16, "bold"),
+        ).pack(side=tk.LEFT)
+
+        exit_btn = tk.Button(
+            header, text="✕", command=root.destroy, bg=ui["header_bg"], fg=ui["muted"],
+            relief=tk.FLAT, font=("Monospace", 12), width=3, activebackground=ui["header_bg"],
+            activeforeground=ui["text"], bd=0,
         )
-        self.entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=8, padx=(0, 8))
+        exit_btn.pack(side=tk.RIGHT, padx=10)
+
+        search_wrap = tk.Frame(root, bg=ui["bg"])
+        search_wrap.pack(fill=tk.X, padx=16, pady=(14, 0))
+
+        search_box = tk.Frame(
+            search_wrap, bg=ui["bg"], highlightbackground=ui["border"],
+            highlightcolor=ui["accent"], highlightthickness=1,
+        )
+        search_box.pack(fill=tk.X)
+
+        self.entry = tk.Entry(
+            search_box, bg=ui["panel"], fg=ui["text"], insertbackground=ui["text"],
+            relief=tk.FLAT, font=("Monospace", ui["font_size"] + 2), bd=0,
+        )
+        self.entry.pack(side=tk.LEFT, fill=tk.X, expand=True, ipady=9, padx=(12, 8))
         self.entry.bind("<Return>", lambda e: self.search())
-        tk.Button(
-            searchbar, text="🔍", command=self.search, bg=ui["accent"], fg="#001210",
-            relief=tk.FLAT, font=("Monospace", ui["font_size"] + 2), width=4,
-        ).pack(side=tk.RIGHT)
+        self.entry.bind("<FocusIn>", self._clear_placeholder)
+        self.entry.bind("<FocusOut>", self._set_placeholder)
+        self._set_placeholder()
+
+        search_btn = tk.Button(
+            search_box, text="Search", command=self.search, bg=ui["accent"], fg="#0d1117",
+            relief=tk.FLAT, font=("Monospace", ui["font_size"], "bold"),
+            activebackground="#ff9d54", activeforeground="#0d1117", bd=0,
+        )
+        search_btn.pack(side=tk.RIGHT, padx=8, pady=6, ipadx=12, ipady=3)
 
         engines_bar = tk.Frame(root, bg=ui["bg"])
-        engines_bar.pack(fill=tk.X, padx=12)
+        engines_bar.pack(fill=tk.X, padx=16, pady=(10, 0))
+        tk.Label(
+            engines_bar, text="Искать в:", bg=ui["bg"], fg=ui["muted"],
+            font=("Monospace", ui["font_size"] - 1),
+        ).pack(side=tk.LEFT, padx=(0, 8))
         for name in config["engines"]:
-            tk.Button(
+            btn = tk.Button(
                 engines_bar, text=name.capitalize(), relief=tk.FLAT,
                 bg=ui["panel"], fg=ui["text"], font=("Monospace", ui["font_size"] - 1),
+                activebackground=ui["panel"], activeforeground=ui["link"],
+                highlightbackground=ui["border"], highlightcolor=ui["border"],
+                highlightthickness=1, bd=0,
                 command=lambda n=name: self.search(n),
-            ).pack(side=tk.LEFT, padx=(0, 6), pady=4)
+            )
+            btn.pack(side=tk.LEFT, padx=(0, 8), ipadx=8, ipady=2)
 
-        self.status = tk.Label(
-            root, text="", bg=ui["bg"], fg=ui["muted"], font=("Monospace", ui["font_size"] - 1)
+        self.count_label = tk.Label(
+            root, text="", bg=ui["bg"], fg=ui["muted"],
+            font=("Monospace", ui["font_size"] - 1),
         )
-        self.status.pack(fill=tk.X, padx=14, pady=(6, 0))
+        self.count_label.pack(fill=tk.X, padx=16, pady=(12, 4))
+
+        divider = tk.Frame(root, bg=ui["border"], height=1)
+        divider.pack(fill=tk.X, padx=16)
 
         listframe = tk.Frame(root, bg=ui["bg"])
-        listframe.pack(fill=tk.BOTH, expand=True, padx=12, pady=8)
-        self.listbox = tk.Listbox(
-            listframe, bg=ui["bg"], fg=ui["text"], relief=tk.FLAT,
-            font=("Monospace", ui["font_size"]), selectbackground=ui["accent"],
-            selectforeground="#001210", activestyle="none",
-        )
-        self.listbox.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
-        self.listbox.bind("<Double-Button-1>", self.open_selected)
-        scrollbar = tk.Scrollbar(listframe, command=self.listbox.yview)
-        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
-        self.listbox.config(yscrollcommand=scrollbar.set)
+        listframe.pack(fill=tk.BOTH, expand=True, padx=16, pady=0)
 
-        open_btn = tk.Button(
-            root, text="Открыть", command=self.open_selected, bg=ui["panel"],
-            fg=ui["accent"], relief=tk.FLAT, font=("Monospace", ui["font_size"]),
+        self.canvas = tk.Canvas(listframe, bg=ui["bg"], highlightthickness=0, bd=0)
+        self.scroll = tk.Scrollbar(listframe, orient=tk.VERTICAL, command=self.canvas.yview)
+        self.canvas.configure(yscrollcommand=self.scroll.set)
+        self.scroll.pack(side=tk.RIGHT, fill=tk.Y)
+        self.canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+
+        self.results_frame = tk.Frame(self.canvas, bg=ui["bg"])
+        self._inner = self.canvas.create_window((0, 0), window=self.results_frame, anchor="nw")
+        self.results_frame.bind(
+            "<Configure>",
+            lambda e: self.canvas.configure(scrollregion=self.canvas.bbox("all")),
         )
-        open_btn.pack(fill=tk.X, padx=12, pady=(0, 10), ipady=6)
+        self.canvas.bind(
+            "<Configure>",
+            lambda e: self.canvas.itemconfig(self._inner, width=e.width),
+        )
+        self.canvas.bind_all("<MouseWheel>", self._on_wheel)
+
+        footer = tk.Frame(root, bg=ui["header_bg"])
+        footer.pack(fill=tk.X, side=tk.BOTTOM)
+        tk.Label(
+            footer, text="Gutierrez — быстрый поиск", bg=ui["header_bg"], fg=ui["muted"],
+            font=("Monospace", 10),
+        ).pack(pady=4)
 
         root.after(100, self.poll_queue)
         self.entry.focus()
 
+    def _on_wheel(self, event):
+        self.canvas.yview_scroll(-1 * (event.delta // 120), "units")
+
+    def _set_placeholder(self, event=None):
+        if not self.entry.get():
+            self.entry.insert(0, "Search or jump to…")
+            self.entry.config(fg=self.ui["muted"])
+
+    def _clear_placeholder(self, event=None):
+        if self.entry.get() == "Search or jump to…":
+            self.entry.delete(0, tk.END)
+            self.entry.config(fg=self.ui["text"])
+
     def search(self, engine=None):
         query = self.entry.get().strip()
-        if not query:
+        if not query or query == "Search or jump to…":
             return
         engine = engine or self.config["search"]["default_engine"]
         if urllib.parse.urlparse(query).scheme in ("http", "https"):
@@ -152,7 +212,7 @@ class GutierrezApp:
             url = self.config["engines"][engine].format(query=urllib.parse.quote_plus(query))
             self.browser.open(url)
             return
-        self.status.config(text="Поиск: " + query + " ...")
+        self.count_label.config(text="Поиск «%s»…" % query)
         threading.Thread(target=self._fetch, args=(query,), daemon=True).start()
 
     def _fetch(self, query):
@@ -165,14 +225,16 @@ class GutierrezApp:
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
             if data.get("AbstractText") and data.get("AbstractURL"):
-                results.append((data["AbstractText"], data["AbstractURL"]))
+                results.append((data["Heading"] or query, data["AbstractText"], data["AbstractURL"]))
             for topic in data.get("RelatedTopics", []):
                 if "Topics" in topic:
                     for sub in topic["Topics"]:
                         if sub.get("FirstURL") and sub.get("Text"):
-                            results.append((sub["Text"], sub["FirstURL"]))
+                            title, _, snippet = sub["Text"].partition(" - ")
+                            results.append((title, snippet, sub["FirstURL"]))
                 elif topic.get("FirstURL") and topic.get("Text"):
-                    results.append((topic["Text"], topic["FirstURL"]))
+                    title, _, snippet = topic["Text"].partition(" - ")
+                    results.append((title, snippet, topic["FirstURL"]))
                 if len(results) >= limit:
                     break
             if not results:
@@ -187,23 +249,41 @@ class GutierrezApp:
         except queue.Empty:
             self.root.after(100, self.poll_queue)
             return
-        self.results = results
-        self.listbox.delete(0, tk.END)
-        if error:
-            self.status.config(text=error)
-        else:
-            self.status.config(text="Gutierrez: %d результатов по «%s»" % (len(results), query))
-            for i, (text, url) in enumerate(results, 1):
-                self.listbox.insert(tk.END, "%d. %s" % (i, text.split(" - ")[0][:120]))
+        self.render_results(query, results, error)
         self.root.after(100, self.poll_queue)
 
-    def open_selected(self, event=None):
-        selection = self.listbox.curselection()
-        if not selection or not self.results:
+    def render_results(self, query, results, error):
+        ui = self.ui
+        for child in self.results_frame.winfo_children():
+            child.destroy()
+        self.results = results
+        self.canvas.yview_moveto(0)
+        if error:
+            self.count_label.config(text=error)
             return
-        index = selection[0]
-        if index < len(self.results):
-            self.browser.open(self.results[index][1])
+        self.count_label.config(text="%d результатов по «%s»" % (len(results), query))
+        for i, (title, snippet, url) in enumerate(results):
+            item = tk.Frame(self.results_frame, bg=ui["bg"])
+            item.pack(fill=tk.X, pady=6)
+            btn = tk.Button(
+                item, text=title[:90], anchor="w", justify=tk.LEFT,
+                bg=ui["bg"], fg=ui["link"], relief=tk.FLAT, bd=0,
+                activebackground=ui["bg"], activeforeground=ui["accent"],
+                font=("Monospace", ui["font_size"] + 1, "bold"),
+                command=lambda u=url: self.browser.open(u),
+            )
+            btn.pack(fill=tk.X)
+            if snippet:
+                tk.Label(
+                    item, text=snippet[:200], anchor="w", justify=tk.LEFT, wraplength=900,
+                    bg=ui["bg"], fg=ui["text"], font=("Monospace", ui["font_size"] - 1),
+                ).pack(fill=tk.X)
+            tk.Label(
+                item, text=url[:100], anchor="w", bg=ui["bg"], fg=ui["muted"],
+                font=("Monospace", ui["font_size"] - 2),
+            ).pack(fill=tk.X)
+            if i < len(results) - 1:
+                tk.Frame(self.results_frame, bg=ui["border"], height=1).pack(fill=tk.X, pady=2)
 
     def run(self):
         self.root.mainloop()

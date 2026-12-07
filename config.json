@@ -11,11 +11,14 @@
         "wikipedia": "https://ru.wikipedia.org/w/index.php?search={query}"
     },
     "ui": {
-        "bg": "#101014",
-        "panel": "#181820",
-        "accent": "#00E5A0",
-        "text": "#E8E8E8",
-        "muted": "#9AA0A6",
+        "bg": "#0d1117",
+        "panel": "#161b22",
+        "header_bg": "#010409",
+        "border": "#30363d",
+        "accent": "#fb8532",
+        "link": "#f78166",
+        "text": "#e6edf3",
+        "muted": "#8b949e",
         "font_size": 13
     }
 }
